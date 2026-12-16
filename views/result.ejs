@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rental Result</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/header') %>
+
+    <main>
+        <h1>Rental Calculation Result</h1>
+
+        <p><strong>Rental days:</strong> <%= result.days %></p>
+
+        <p><strong>Weekend days:</strong> <%= result.weekendDays %></p>
+
+        <p><strong>Subtotal:</strong> <%= result.subtotal.toFixed(2) %> KZT</p>
+
+        <p><strong>Weekend fee:</strong> <%= result.fees.weekend.toFixed(2) %> KZT</p>
+
+        <p><strong>Insurance fee:</strong> <%= result.fees.insurance.toFixed(2) %> KZT</p>
+
+        <p><strong>Young driver fee:</strong> <%= result.fees.youngDriver.toFixed(2) %> KZT</p>
+
+        <p><strong>Driver category:</strong> <%= result.category %></p>
+
+        <hr>
+
+        <h2>Total: <%= result.total.toFixed(2) %> KZT</h2>
+
+        <p><strong>Deposit:</strong> <%= result.deposit.toFixed(2) %> KZT</p>
+
+        <p><a href="/calculator">Calculate Again</a></p>
+
+        <p><a href="/">Back to Home</a></p>
+    </main>
+
+    <%- include('partials/footer') %>
+
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rental History</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/header') %>
+
+    <main>
+        <h1>Rental History</h1>
+        <p>Last 10 rental calculations</p>
+
+        <% if (history.length === 0) { %>
+            <p>No calculations yet.</p>
+        <% } else { %>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Daily Rate</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Days</th>
+                        <th>Insurance</th>
+                        <th>Driver Age</th>
+                        <th>Total (KZT)</th>
+                        <th>Deposit (KZT)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% history.forEach(item => { %>
+                        <tr>
+                            <td><%= item.input.dailyRate %></td>
+                            <td><%= item.input.startDate %></td>
+                            <td><%= item.input.endDate %></td>
+                            <td><%= item.result.days %></td>
+                            <td><%= item.input.insurance %></td>
+                            <td><%= item.input.driverAge %></td>
+                            <td><%= item.result.total %></td>
+                            <td><%= item.result.deposit %></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        <% } %>
+
+        <p><a href="/calculator">New Calculation</a></p>
+        <p><a href="/">Back to Home</a></p>
+    </main>
+
+    <%- include('partials/footer') %>
+
+</body>
+</html>

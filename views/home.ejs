@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Car Rental</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/header') %>
+
+    <main>
+        <h1>Car Rental</h1>
+        <p>Welcome to the Car Rental system.</p>
+
+        <h2>Available services</h2>
+
+        <ul>
+            <li>
+                <a href="/cars">Browse available cars</a>
+            </li>
+
+            <li>
+                <a href="/cars/new">Add a new car</a>
+            </li>
+
+            <li>
+                <a href="/calculator">Car Rental Calculator</a>
+            </li>
+
+            <li>
+                <a href="/history">Rental History</a>
+            </li>
+
+            <li>
+                <a href="/about">About the Project</a>
+            </li>
+        </ul>
+    </main>
+
+    <%- include('partials/footer') %>
+
+</body>
+</html>

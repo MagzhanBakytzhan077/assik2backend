@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>About</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/header') %>
+
+    <main>
+        <h1>About the Project</h1>
+
+        <h2>Student Information</h2>
+
+        <p><strong>Name:</strong> <%= student.name %></p>
+        <p><strong>Student ID:</strong> <%= student.id %></p>
+        <p><strong>Group:</strong> SE-2521</p>
+        <p><strong>Course:</strong> Web Technologies 2 (Back End)</p>
+        <p><strong>Variant:</strong> 11 - Car Rental</p>
+
+        <h2>Project Description</h2>
+
+        <p>
+            This project is a car rental system built with
+            Node.js, Express and EJS. Users can manage cars,
+            calculate rental costs and view calculation history.
+            The project also provides a REST API.
+        </p>
+
+        <p><a href="/">Back to Home</a></p>
+    </main>
+
+    <%- include('partials/footer') %>
+
+</body>
+</html>
