@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Available Cars</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/header') %>
+
+    <main>
+        <h1>Available Cars</h1>
+
+        <% if (msg === 'deleted') { %>
+            <p style="color: green;">
+                Car deleted successfully!
+            </p>
+        <% } %>
+
+        <p>
+            <a href="/cars/new">+ Add New Car</a>
+        </p>
+
+        <form action="/cars" method="GET">
+
+            <label for="q">Search</label>
+            <input type="text"
+                   id="q"
+                   name="q"
+                   placeholder="Search by make, model or plate"
+                   value="<%= filters.search %>">
+
+            <label for="transmission">Transmission</label>
+            <select id="transmission" name="transmission">
+                <option value="">All transmissions</option>
+
+                <option value="automatic"
+                    <%= filters.transmission === 'automatic' ? 'selected' : '' %>>
+                    Automatic
+                </option>
+
+                <option value="manual"
+                    <%= filters.transmission === 'manual' ? 'selected' : '' %>>
+                    Manual
+                </option>
+            </select>
+
+            <label for="available">Available</label>
+            <select id="available" name="available">
+                <option value="">All cars</option>
+
+                <option value="true"
+                    <%= filters.available === 'true' ? 'selected' : '' %>>
+                    Yes
+                </option>
+
+                <option value="false"
+                    <%= filters.available === 'false' ? 'selected' : '' %>>
+                    No
+                </option>
+            </select>
+
+            <label for="sort">Sort by</label>
+            <select id="sort" name="sort">
+                <option value="">Default</option>
+
+                <option value="dailyRate"
+                    <%= filters.sort === 'dailyRate' ? 'selected' : '' %>>
+                    Daily Rate
+                </option>
+
+                <option value="year"
+                    <%= filters.sort === 'year' ? 'selected' : '' %>>
+                    Year
+                </option>
+            </select>
+
+            <label for="order">Order</label>
+            <select id="order" name="order">
+
+                <option value="asc"
+                    <%= filters.order === 'asc' ? 'selected' : '' %>>
+                    Ascending
+                </option>
+
+                <option value="desc"
+                    <%= filters.order === 'desc' ? 'selected' : '' %>>
+                    Descending
+                </option>
+
+            </select>
+
+            <button type="submit">Apply Filters</button>
+
+            <p>
+                <a href="/cars">Reset Filters</a>
+            </p>
+
+        </form>
+
+        <p>Total cars: <%= cars.length %></p>
+
+        <% if (cars.length === 0) { %>
+            <p>No cars found.</p>
+        <% } else { %>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Make</th>
+                        <th>Model</th>
+                        <th>Year</th>
+                        <th>Plate</th>
+                        <th>Daily Rate</th>
+                        <th>Transmission</th>
+                        <th>Seats</th>
+                        <th>Available</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <% cars.forEach(car => { %>
+                        <tr>
+                            <td>
+                                <a href="/cars/<%= car.id %>">
+                                    <%= car.make %>
+                                </a>
+                            </td>
+
+                            <td><%= car.model %></td>
+                            <td><%= car.year %></td>
+                            <td><%= car.plate %></td>
+                            <td><%= car.dailyRate %> KZT</td>
+                            <td><%= car.transmission %></td>
+                            <td><%= car.seats %></td>
+                            <td><%= car.available ? 'Yes' : 'No' %></td>
+
+                            <td>
+                                <a href="/cars/<%= car.id %>/edit">
+                                    Edit
+                                </a>
+
+                                <form
+                                    action="/cars/<%= car.id %>/delete"
+                                    method="POST"
+                                    style="display: inline;"
+                                    onsubmit="return confirm('Are you sure you want to delete this car?');">
+
+                                    <button type="submit">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+
+        <% } %>
+
+        <p>
+            <a href="/">Back to Home</a>
+        </p>
+    </main>
+
+    <%- include('partials/footer') %>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Car Details</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/header') %>
+
+    <main>
+
+        <% if (msg === 'created') { %>
+            <p style="color: green;">
+                Car created successfully!
+            </p>
+        <% } %>
+
+        <% if (msg === 'updated') { %>
+            <p style="color: green;">
+                Car updated successfully!
+            </p>
+        <% } %>
+
+        <h1><%= car.make %> <%= car.model %></h1>
+
+        <p><strong>Year:</strong> <%= car.year %></p>
+
+        <p><strong>License plate:</strong> <%= car.plate %></p>
+
+        <p><strong>Daily rate:</strong> <%= car.dailyRate %> KZT</p>
+
+        <p><strong>Transmission:</strong> <%= car.transmission %></p>
+
+        <p><strong>Seats:</strong> <%= car.seats %></p>
+
+        <p><strong>Available:</strong>
+            <%= car.available ? 'Yes' : 'No' %>
+        </p>
+
+        <p><strong>ID:</strong> <%= car.id %></p>
+
+        <p><strong>Created:</strong> <%= car.createdAt %></p>
+
+        <p><strong>Updated:</strong> <%= car.updatedAt %></p>
+
+        <p>
+            <a href="/cars/<%= car.id %>/edit">Edit Car</a>
+        </p>
+
+        <p>
+            <a href="/cars">Back to Cars</a>
+        </p>
+    </main>
+
+    <%- include('partials/footer') %>
+
+</body>
+</html>
