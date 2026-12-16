@@ -1,80 +1,247 @@
-# Variant 11 — Car Rental (A1)
+# Variant 11 — Car Rental (A2)
 
 ## Student Information
 
 - Name: Bakytzhan Magzhan
 - Student ID: 1
+- Group: SE-2521
 - Course: Web Technologies 2 (Back End)
 - Variant: 11
+- Assignment: 2 — Web Application Architecture with Express
 
 ## Project Description
 
-This project is a simple car rental calculator using Node.js.
-It calculates the rental cost based on the daily rate, rental
-dates, insurance type and driver age.
+This project is a car rental web application built with
+Node.js, Express and EJS.
+
+In Assignment 2, I added car management, CRUD operations,
+search, filtering, sorting and middleware.
+
+The rental calculator and calculation history from
+Assignment 1 are also available.
+
+Car data is stored in a JSON file.
+
+## Technologies
+
+- Node.js
+- Express 5
+- EJS
+- HTML and CSS
+- JSON file storage
+- Node.js built-in testing tools
+- Postman
+- Git and GitHub
 
 ## Features
 
-- Rental cost calculation
-- Weekend surcharge (10%)
-- Full insurance (25%)
-- Young driver fee (3000 KZT per day)
-- Deposit calculation (30%)
+- View all cars
+- Add a new car
+- View car details
+- Edit car information
+- Delete a car with confirmation
+- Search cars by make, model and license plate
+- Filter by transmission and availability
+- Sort by daily rate and year
 - Input validation
-- Calculation history
+- Unique license plate validation
 - REST API
-- HTTP error handling
+- Rental cost calculator
+- Calculation history
+- Responsive interface
+- Centralized error handling
 
-## How to Run
+## Project Structure
 
-Recommended version: Node.js 24 LTS.
-
-Install dependencies:
-
-```bash
-npm install
+```text
+car-rental/
+├── controllers/
+├── data/
+│   ├── cars.json
+│   └── history.json
+├── lib/
+├── middleware/
+├── models/
+├── public/
+├── routes/
+├── screenshots/
+├── services/
+├── tests/
+├── views/
+│   └── partials/
+├── app.js
+├── server.js
+├── student.json
+├── package.json
+└── README.md
 ```
 
-Run tests:
+## Application Architecture
 
-```bash
-npm test
-```
+The application uses a layered architecture.
 
-Start the server:
+- Routes define application endpoints.
+- Controllers handle requests and responses.
+- Services contain business logic.
+- Repositories read and write JSON data.
+- Middleware handles validation, logging and errors.
+- Views display HTML pages using EJS.
 
-```bash
-npm start
-```
+The app.js file configures the Express application.
+The server.js file starts the server.
 
-Open http://localhost:3000 in your browser.
+## Car Data
 
-Default port: 3000.
-The port can be changed using the PORT environment variable.
-No external dependencies are used.
+The application contains 8 initial car records.
 
-## API Endpoints
+Each car has the following fields:
+
+- id
+- make
+- model
+- year
+- plate
+- dailyRate
+- transmission
+- seats
+- available
+- createdAt
+- updatedAt
+
+Car IDs are generated using UUID.
+
+Data is stored in data/cars.json using fs/promises.
+
+## HTML Routes
 
 | Method | Path | Description |
 |---|---|---|
-| GET | / | Main page |
-| GET | /style.css | CSS styles |
-| POST | /calculate | HTML result |
-| GET | /api/calculate | JSON result |
-| GET | /api/history?limit=20 | Calculation history |
-| DELETE | /api/history | Clear history |
-| GET | /about | Student information |
+| GET | / | Home page |
+| GET | /cars | List of cars |
+| GET | /cars/new | Add car form |
+| POST | /cars | Create a car |
+| GET | /cars/:id | Car details |
+| GET | /cars/:id/edit | Edit car form |
+| POST | /cars/:id | Update a car |
+| POST | /cars/:id/delete | Delete a car |
+| GET | /calculator | Rental calculator |
+| POST | /calculator | Calculate rental cost |
 | GET | /history | Last 10 calculations |
+| GET | /about | Student information |
 
-## Calculation Example
+## REST API Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| GET | /api/cars | Get all cars |
+| GET | /api/cars/:id | Get one car |
+| POST | /api/cars | Create a car |
+| PUT | /api/cars/:id | Update a car |
+| DELETE | /api/cars/:id | Delete a car |
+| GET | /api/calculate | Calculate rental cost |
+| GET | /api/history | Get calculation history |
+| DELETE | /api/history | Clear calculation history |
+
+## Search, Filtering and Sorting
+
+The following query parameters are supported:
+
+| Parameter | Description |
+|---|---|
+| q | Search by make, model or plate |
+| transmission | automatic or manual |
+| available | true or false |
+| sort | dailyRate or year |
+| order | asc or desc |
+
+Examples:
+
+```text
+/cars?q=Toyota
+
+/cars?transmission=manual
+
+/cars?available=true
+
+/cars?sort=dailyRate&order=asc
+
+/api/cars?sort=year&order=desc
+```
+
+Search is case-insensitive.
+
+Invalid sorting and filtering parameters return
+HTTP 400 Bad Request.
+
+## Business Rule
+
+Every car must have a unique license plate.
+
+Before creating or updating a car, the service checks
+if another car has the same license plate.
+
+License plates are converted to uppercase.
+
+If the plate already exists, the service throws
+a DUPLICATE_PLATE error.
+
+The error middleware returns HTTP 409 Conflict.
+
+Example response:
+
+```json
+{
+    "error": "Conflict",
+    "message": "License plate already exists"
+}
+```
+
+## Middleware
+
+The project uses the following middleware:
+
+- logger.js — logs HTTP method, URL, status and duration.
+- validate.js — reusable input validation middleware.
+- validate-car.js — car validation schema.
+- load-car.js — loads a car by ID.
+- not-found.js — handles unknown routes.
+- error-handler.js — handles HTML and JSON errors.
+
+## HTTP Status Codes
+
+| Status | Description |
+|---|---|
+| 200 OK | Successful request |
+| 201 Created | Car successfully created through API |
+| 204 No Content | Successful API deletion |
+| 303 See Other | Redirect after HTML form submission |
+| 400 Bad Request | Invalid input |
+| 404 Not Found | Car or page not found |
+| 409 Conflict | Duplicate license plate |
+| 500 Internal Server Error | Unexpected server error |
+
+## Rental Calculator
+
+The calculator from Assignment 1 is preserved.
+
+Calculation rules:
+
+- The return date is not included.
+- Weekend surcharge is 10%.
+- Full insurance adds 25% after the weekend surcharge.
+- Drivers under 23 pay 3000 KZT per day.
+- The deposit is 30% of the total rental cost.
+- The deposit is separate from the total cost.
+- Driver age must be between 18 and 100.
+- Daily rate must be between 0.01 and 100000000 KZT.
+
+### Calculation Example
 
 - Daily rate: 10000 KZT
 - Start date: 2026-12-11
 - End date: 2026-12-14
 - Driver age: 21
 - Insurance: Full
-
-### Result
 
 | Description | Value |
 |---|---:|
@@ -87,72 +254,113 @@ No external dependencies are used.
 | Deposit | 14700 KZT |
 | Total | 49000 KZT |
 
-## Decisions
+## Security and Validation
 
-- The return date is not included in the rental period.
-- Full insurance is calculated after the weekend surcharge
-  and before the young driver fee.
-- Drivers under 23 pay an additional fee.
-- The deposit is separate from the total rental cost.
-- Driver age must be between 18 and 100.
-- Daily rate must be between 0.01 and 100000000 KZT.
-- A promise queue is used to prevent problems with
-  concurrent history writes.
+User input is validated on the server.
 
-## Screenshots
+HTML forms also use input validation attributes.
 
-### Main Page
+EJS escaped output is used to display user data.
+This helps prevent XSS attacks.
 
-![Main Page](screenshots/home.png)
-
-### Calculation Result
-
-![Calculation Result](screenshots/result.png)
-
-### About Page
-
-![About Page](screenshots/about.png)
-
-### 200 OK
-
-![200 OK](screenshots/api-200.png)
-
-### 400 Bad Request
-
-![400 Bad Request](screenshots/api-400.png)
-
-### 404 Not Found
-
-![404 Not Found](screenshots/api-404.png)
-
-### 405 Method Not Allowed
-
-![405 Method Not Allowed](screenshots/api-405.png)
-
-### 204 No Content
-
-![204 No Content](screenshots/api-204.png)
-
-### 413 Payload Too Large
-
-![413 Payload Too Large](screenshots/api-413.png)
+The application was tested with a script tag entered
+as a car name. The script was displayed as text
+and was not executed.
 
 ## Testing
 
-The project was tested using Node.js built-in tests
-and Postman.
+The original Assignment 1 automated tests were run
+after completing Assignment 2.
 
 - Total tests: 8
 - Passed: 8
 - Failed: 0
 
+The application was also tested manually using
+Google Chrome and Postman.
+
+Manual testing included:
+
+- Creating, reading, updating and deleting cars
+- Search, filtering and sorting
+- Invalid form input
+- Duplicate license plates
+- HTML and JSON 404 errors
+- Rental calculator
+- Calculation history
+- Responsive interface
+- XSS protection
+
 HTTP status 500 was not tested manually.
 
-![Tests](screenshots/tests.png)
+## Screenshots
+
+### Home Page
+
+![Home Page](screenshots/home-a2.png)
+
+### Search, Filtering and Sorting
+
+![Car Filters](screenshots/cars-filters.png)
+
+### Car Details
+
+![Car Details](screenshots/car-created.png)
+
+### Updated Car
+
+![Updated Car](screenshots/car-updated.png)
+
+### Form Validation
+
+![Form Validation](screenshots/html-validation-400.png)
+
+### REST API
+
+![REST API](screenshots/api-cars-final.png)
+
+### 400 Bad Request
+
+![Bad Request](screenshots/api-validation-400.png)
+
+### 404 Not Found
+
+![Not Found](screenshots/api-car-not-found.png)
+
+### 409 Conflict
+
+![Duplicate Plate](screenshots/api-duplicate-409.png)
+
+### Rental Calculator
+
+![Calculator](screenshots/calculator-result.png)
+
+### Rental History
+
+![History](screenshots/history-a2.png)
+
+### XSS Protection
+
+![XSS Protection](screenshots/xss-protection.png)
+
+### Responsive Interface
+
+![Responsive Interface](screenshots/responsive-mobile.png)
+
+### Automated Tests
+
+![Tests](screenshots/npm-test-a2.png)
 
 ## Conclusion
 
-This project helped me understand Node.js, HTTP methods,
-API endpoints, input validation, error handling and
-automated testing.
+In this assignment, I learned how to build a web
+application using Express and EJS.
 
+I learned how to separate routes, controllers,
+services, repositories and middleware.
+
+I also implemented CRUD operations, JSON file storage,
+input validation, search, filtering and sorting.
+
+This assignment helped me understand backend
+application architecture and REST API development.
