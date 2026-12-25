@@ -4,7 +4,9 @@ function errorHandler(err, req, res, next) {
     }
 
     let status = err.status || 500;
+    let message = err.message;
 
+    // Application errors
     if (err.code === 'BAD_REQUEST') {
         status = 400;
     }
@@ -13,13 +15,40 @@ function errorHandler(err, req, res, next) {
         status = 409;
     }
 
-    if (status === 500) {
-        console.error(err.stack);
+    // PostgreSQL: duplicate value
+    if (err.code === '23505') {
+        status = 409;
+
+        message = err.constraint === 'cars_plate_key'
+            ? 'License plate already exists'
+            : 'Record already exists';
     }
 
-    const message = status === 500
-        ? 'Internal server error'
-        : err.message;
+    // PostgreSQL: foreign key and restrict violations
+    if (['23503', '23001'].includes(err.code)) {
+        status = 409;
+        message = 'Operation conflicts with related records';
+    }
+
+    // PostgreSQL: invalid data
+    if (['23502', '23514', '22P02', '22001', '22003']
+        .includes(err.code)) {
+        status = 400;
+        message = 'Invalid data';
+    }
+
+    // PostgreSQL: overlapping records
+    if (err.code === '23P01') {
+        status = 409;
+        message = 'Rental dates overlap';
+    }
+
+    // Internal server error
+    if (status === 500) {
+        console.error('Error code:', err.code);
+        console.error(err.stack);
+        message = 'Internal server error';
+    }
 
     const errorName = {
         400: 'BadRequest',
