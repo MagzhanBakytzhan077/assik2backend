@@ -97,12 +97,41 @@ async function findAll(filters = {}) {
     };
 }
 
-// Get car by ID
+// Get car with related rentals using JOIN
 async function findById(id) {
     const result = await pool.query(
-        `SELECT ${columns}
-         FROM cars
-         WHERE id = $1`,
+        `SELECT
+            c.id,
+            c.make,
+            c.model,
+            c.year,
+            c.plate,
+            c.daily_rate::float8 AS "dailyRate",
+            c.transmission,
+            c.seats,
+            c.available,
+            c.created_at AS "createdAt",
+            c.updated_at AS "updatedAt",
+
+            COALESCE(
+                json_agg(
+                    json_build_object(
+                        'id', r.id,
+                        'carId', r.car_id,
+                        'customerId', r.customer_id,
+                        'startDate', r.start_date::text,
+                        'endDate', r.end_date::text,
+                        'createdAt', r.created_at
+                    )
+                    ORDER BY r.start_date, r.id
+                ) FILTER (WHERE r.id IS NOT NULL),
+                '[]'::json
+            ) AS rentals
+
+         FROM cars c
+         LEFT JOIN rentals r ON c.id = r.car_id
+         WHERE c.id = $1
+         GROUP BY c.id`,
         [id]
     );
 
