@@ -5,25 +5,39 @@ function isApi(req) {
     return req.baseUrl.startsWith('/api/');
 }
 
-// Show all cars with filters
+// Show all cars with filters and pagination
 async function listCars(req, res) {
     const filters = {
         search: req.query.q || req.query.search || '',
         transmission: req.query.transmission || '',
         available: req.query.available || '',
         sort: req.query.sort || '',
-        order: req.query.order ?? 'asc'
+        order: req.query.order ?? 'asc',
+        page: req.query.page ?? 1,
+        limit: req.query.limit ?? 5
     };
 
-    const cars = await service.getAllCars(filters);
+    const result = await service.getAllCars(filters);
 
+    // JSON API response
     if (isApi(req)) {
-        return res.json(cars);
+        return res.json({
+            data: result.cars,
+            total: result.total,
+            page: result.page,
+            limit: result.limit,
+            totalPages: result.totalPages
+        });
     }
 
+    // HTML response
     res.render('cars', {
-        cars,
+        cars: result.cars,
         filters,
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages,
         msg: req.query.msg || ''
     });
 }
