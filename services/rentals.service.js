@@ -72,6 +72,42 @@ async function getRentalById(id) {
     return await repository.findById(id);
 }
 
+// Get rentals by car ID
+async function getRentalsByCarId(carId) {
+    if (!isUUID(carId)) {
+        throw createError('Invalid car ID', 400);
+    }
+
+    const carResult = await pool.query(
+        'SELECT id FROM cars WHERE id = $1',
+        [carId]
+    );
+
+    if (carResult.rows.length === 0) {
+        throw createError('Car not found', 404);
+    }
+
+    return await repository.findByCarId(carId);
+}
+
+// Get rentals by customer ID
+async function getRentalsByCustomerId(customerId) {
+    if (!isUUID(customerId)) {
+        throw createError('Invalid customer ID', 400);
+    }
+
+    const customerResult = await pool.query(
+        'SELECT id FROM customers WHERE id = $1',
+        [customerId]
+    );
+
+    if (customerResult.rows.length === 0) {
+        throw createError('Customer not found', 404);
+    }
+
+    return await repository.findByCustomerId(customerId);
+}
+
 // Create rental with SQL transaction
 async function createRental(data) {
     const rental = validateRental(data || {});
@@ -157,6 +193,8 @@ async function deleteRental(id) {
 module.exports = {
     getAllRentals,
     getRentalById,
+    getRentalsByCarId,
+    getRentalsByCustomerId,
     createRental,
     deleteRental
 };

@@ -1,41 +1,31 @@
 const express = require('express');
-const service = require('../services/cars.service');
+const controller = require('../controllers/cars.controller');
+const rentalsController = require('../controllers/rentals.controller');
+
 const validateCar = require('../middleware/validate-car');
 const loadCar = require('../middleware/load-car');
 
 const router = express.Router();
 
 // Get all cars
-router.get('/', async (req, res) => {
-    const cars = await service.getAllCars(req.query);
-    res.json(cars);
-});
+router.get('/', controller.listCars);
+
+// Get rentals by car ID
+router.get('/:id/rentals', rentalsController.listCarRentals);
+
+// Create rental for a specific car
+router.post('/:id/rentals', rentalsController.createCarRental);
 
 // Get one car
-router.get('/:id', loadCar, (req, res) => {
-    res.json(req.car);
-});
+router.get('/:id', loadCar, controller.showCar);
 
 // Create car
-router.post('/', validateCar, async (req, res) => {
-    const car = await service.createCar(req.body);
-    res.status(201).json(car);
-});
+router.post('/', validateCar, controller.createCar);
 
 // Update car
-router.put('/:id', loadCar, validateCar, async (req, res) => {
-    const car = await service.updateCar(
-        req.params.id,
-        req.body
-    );
-
-    res.json(car);
-});
+router.put('/:id', loadCar, validateCar, controller.updateCar);
 
 // Delete car
-router.delete('/:id', loadCar, async (req, res) => {
-    await service.deleteCar(req.params.id);
-    res.status(204).end();
-});
+router.delete('/:id', loadCar, controller.deleteCar);
 
 module.exports = router;

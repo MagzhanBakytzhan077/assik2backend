@@ -22,13 +22,47 @@ async function showRental(req, res, next) {
     res.json(rental);
 }
 
+// Get rentals by car ID
+async function listCarRentals(req, res) {
+    const rentals = await service.getRentalsByCarId(
+        req.params.id
+    );
+
+    res.json(rentals);
+}
+
+// Get rentals by customer ID
+async function listCustomerRentals(req, res) {
+    const rentals = await service.getRentalsByCustomerId(
+        req.params.id
+    );
+
+    res.json(rentals);
+}
+
 // Create rental
 async function createRental(req, res) {
     const rental = await service.createRental(
         req.body
     );
 
-    res.status(201).json(rental);
+    res.status(201)
+        .location(`/api/rentals/${rental.id}`)
+        .json(rental);
+}
+
+// Create rental for a specific car
+async function createCarRental(req, res) {
+    const data = {
+        ...req.body,
+        carId: req.params.id
+    };
+
+    const rental = await service.createRental(data);
+
+    res.status(201)
+        .location(`/api/rentals/${rental.id}`)
+        .json(rental);
 }
 
 // Delete rental
@@ -49,6 +83,9 @@ async function deleteRental(req, res, next) {
 module.exports = {
     listRentals,
     showRental,
+    listCarRentals,
+    listCustomerRentals,
     createRental,
+    createCarRental,
     deleteRental
 };
