@@ -1,6 +1,7 @@
 const express = require('express');
 const controller = require('../controllers/cars.controller');
 const rentalsController = require('../controllers/rentals.controller');
+const nhtsa = require('../services/nhtsa.client');
 
 const validateCar = require('../middleware/validate-car');
 const loadCar = require('../middleware/load-car');
@@ -15,6 +16,17 @@ router.get('/:id/rentals', rentalsController.listCarRentals);
 
 // Create rental for a specific car
 router.post('/:id/rentals', rentalsController.createCarRental);
+
+// Get car with external API information
+router.get('/:id/enrichment', loadCar, async (req, res) => {
+    const externalData = await nhtsa.getModels(req.car.make);
+
+    res.json({
+        car: req.car,
+        source: 'NHTSA',
+        enrichment: externalData
+    });
+});
 
 // Get one car
 router.get('/:id', loadCar, controller.showCar);
