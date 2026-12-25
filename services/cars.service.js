@@ -21,8 +21,8 @@ async function getAllCars(filters = {}) {
         throw error;
     }
 
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-        const error = new Error('Limit must be between 1 and 100');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        const error = new Error('Limit must be between 1 and 50');
         error.code = 'BAD_REQUEST';
         throw error;
     }

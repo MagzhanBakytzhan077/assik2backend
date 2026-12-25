@@ -23,10 +23,11 @@ async function listCars(req, res) {
     if (isApi(req)) {
         return res.json({
             data: result.cars,
-            total: result.total,
-            page: result.page,
-            limit: result.limit,
-            totalPages: result.totalPages
+            meta: {
+                page: result.page,
+                limit: result.limit,
+                total: result.total
+            }
         });
     }
 
