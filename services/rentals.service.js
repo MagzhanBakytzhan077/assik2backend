@@ -119,9 +119,11 @@ async function createRental(data) {
             'BEGIN ISOLATION LEVEL READ COMMITTED'
         );
 
+        console.log('Transaction started');
+
         // Lock the selected car
         const carResult = await client.query(
-            `SELECT id, available
+            `SELECT id, available, updated_at
              FROM cars
              WHERE id = $1
              FOR UPDATE`,
@@ -135,6 +137,11 @@ async function createRental(data) {
         if (!carResult.rows[0].available) {
             throw createError('Car is not available', 409);
         }
+
+        console.log(
+            'Before update:',
+            carResult.rows[0].updated_at
+        );
 
         // Check customer
         const customerResult = await client.query(
@@ -162,18 +169,41 @@ async function createRental(data) {
             );
         }
 
-        // Insert rental
+        // First operation: insert rental
         const result = await repository.create(
             rental,
             client
         );
 
+        console.log('Rental created:', result.id);
+
+        // Second operation: update car
+        const updateResult = await client.query(
+            `UPDATE cars
+             SET updated_at = now()
+             WHERE id = $1
+             RETURNING id, updated_at`,
+            [rental.carId]
+        );
+
+        console.log('Updated cars:', updateResult.rowCount);
+        console.log('Updated data:', updateResult.rows);
+
+        if (updateResult.rowCount !== 1) {
+            throw createError('Car update failed', 500);
+        }
+
         await client.query('COMMIT');
+
+        console.log('Transaction committed');
 
         return result;
 
     } catch (error) {
         await client.query('ROLLBACK');
+
+        console.log('Transaction rolled back:', error.message);
+
         throw error;
 
     } finally {
