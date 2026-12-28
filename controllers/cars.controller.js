@@ -1,4 +1,5 @@
 const service = require('../services/cars.service');
+const nhtsa = require('../services/nhtsa.client');
 
 // Check if request is from JSON API
 function isApi(req) {
@@ -44,8 +45,22 @@ async function listCars(req, res) {
 }
 
 // Show car details
-function showCar(req, res) {
+async function showCar(req, res) {
     if (isApi(req)) {
+
+        // Add external information if requested
+        if (req.query.include === 'external') {
+            const externalData = await nhtsa.getModels(
+                req.car.make
+            );
+
+            return res.json({
+                ...req.car,
+                source: 'NHTSA',
+                enrichment: externalData
+            });
+        }
+
         return res.json(req.car);
     }
 
@@ -69,7 +84,10 @@ async function createCar(req, res) {
     const car = await service.createCar(req.body);
 
     if (isApi(req)) {
-        return res.status(201).json(car);
+        return res
+            .location(`/api/cars/${car.id}`)
+            .status(201)
+            .json(car);
     }
 
     res.redirect(303, `/cars/${car.id}?msg=created`);
