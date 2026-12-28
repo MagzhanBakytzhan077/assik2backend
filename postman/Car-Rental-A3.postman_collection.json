@@ -1,0 +1,1879 @@
+{
+  "info": {
+    "_postman_id": "dbf34ea2-0b23-4c3c-94b0-7ff73745793b",
+    "name": "Car Rental - Assignment 3 (Complete)",
+    "description": "Variant 11. Run folders in order. Creates temporary car/customer/rentals and deletes only those in Cleanup. Calculator adds a history record; clearing history is disabled by default. Upstream Failure requires a separate intentionally misconfigured test server. All requests contain status and response-shape tests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Cars",
+      "description": "Run in order; the new car is reused by Rentals and removed in Cleanup.",
+      "item": [
+        {
+          "name": "Get All Cars",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.data).to.be.an('array'); pm.expect(b.meta).to.include.all.keys('page','limit','total'); ['page','limit','total'].forEach(k => pm.expect(b.meta[k]).to.be.a('number')); b.data.forEach(b => { pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','make','model','year','plate','dailyRate','transmission','seats','available','createdAt','updatedAt'); pm.expect(b.id).to.be.a('string'); pm.expect(b.dailyRate).to.be.a('number'); pm.expect(b.available).to.be.a('boolean'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars?page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Search and Filter Cars",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.data).to.be.an('array'); pm.expect(b.meta).to.include.all.keys('page','limit','total'); ['page','limit','total'].forEach(k => pm.expect(b.meta[k]).to.be.a('number')); b.data.forEach(b => { pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','make','model','year','plate','dailyRate','transmission','seats','available','createdAt','updatedAt'); pm.expect(b.id).to.be.a('string'); pm.expect(b.dailyRate).to.be.a('number'); pm.expect(b.available).to.be.a('boolean'); }); });",
+                  "pm.test('Filters and ascending price', () => { const a=pm.response.json().data; a.forEach(c => { pm.expect((c.make+' '+c.model+' '+c.plate).toLowerCase()).to.include('toyota'); pm.expect(c.transmission).to.eql('automatic'); pm.expect(c.available).to.eql(true); }); for(let i=1;i<a.length;i++) pm.expect(a[i].dailyRate).to.be.at.least(a[i-1].dailyRate); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars?q=Toyota&transmission=automatic&available=true&sort=dailyRate&order=asc&page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Toyota"
+                },
+                {
+                  "key": "transmission",
+                  "value": "automatic"
+                },
+                {
+                  "key": "available",
+                  "value": "true"
+                },
+                {
+                  "key": "sort",
+                  "value": "dailyRate"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Create Car",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('createdCarId');",
+                  "const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';",
+                  "const three=Array.from({length:3},()=>letters[Math.floor(Math.random()*26)]).join('');",
+                  "pm.collectionVariables.set('testPlate',String(Math.floor(Math.random()*1000)).padStart(3,'0')+three+'99');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','make','model','year','plate','dailyRate','transmission','seats','available','createdAt','updatedAt'); pm.expect(b.id).to.be.a('string'); pm.expect(b.dailyRate).to.be.a('number'); pm.expect(b.available).to.be.a('boolean'); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('createdCarId', pm.response.json().id); }",
+                  "pm.test('Location header identifies new resource', function () { const id = pm.response.json().id; pm.expect(pm.response.headers.get('Location')).to.be.a('string').and.satisfy(v => v.endsWith('/api/cars/' + id)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"make\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2022,\n  \"plate\": \"{{testPlate}}\",\n  \"dailyRate\": 25000,\n  \"transmission\": \"automatic\",\n  \"seats\": 5,\n  \"available\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Car by ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','make','model','year','plate','dailyRate','transmission','seats','available','createdAt','updatedAt'); pm.expect(b.id).to.be.a('string'); pm.expect(b.dailyRate).to.be.a('number'); pm.expect(b.available).to.be.a('boolean'); pm.expect(b.rentals).to.be.an('array'); });",
+                  "pm.test('Requested ID and empty rentals', () => { const b=pm.response.json(); pm.expect(b.id).to.equal(pm.collectionVariables.get('createdCarId')); pm.expect(b.rentals).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Update Car",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('testPlate')) { console.warn('Missing testPlate: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','make','model','year','plate','dailyRate','transmission','seats','available','createdAt','updatedAt'); pm.expect(b.id).to.be.a('string'); pm.expect(b.dailyRate).to.be.a('number'); pm.expect(b.available).to.be.a('boolean'); });",
+                  "pm.test('Updated values', () => { const b=pm.response.json(); pm.expect(b.dailyRate).to.equal(32000); pm.expect(b.available).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"make\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2022,\n  \"plate\": \"{{testPlate}}\",\n  \"dailyRate\": 32000,\n  \"transmission\": \"automatic\",\n  \"seats\": 5,\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "description": "",
+      "item": [
+        {
+          "name": "Get All Customers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); b.forEach(b => { pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','fullName','email','phone','createdAt'); pm.expect(b.id).to.be.a('string'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Create Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('createdCustomerId');",
+                  "pm.collectionVariables.set('testEmail','postman-'+Date.now()+'-'+Math.floor(Math.random()*100000)+'@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','fullName','email','phone','createdAt'); pm.expect(b.id).to.be.a('string'); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('createdCustomerId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Test Customer\",\n  \"email\": \"{{testEmail}}\",\n  \"phone\": \"+77000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Customer by ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','fullName','email','phone','createdAt'); pm.expect(b.id).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{createdCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{createdCustomerId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Update Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('testEmail')) { console.warn('Missing testEmail: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','fullName','email','phone','createdAt'); pm.expect(b.id).to.be.a('string'); });",
+                  "pm.test('Updated name', () => pm.expect(pm.response.json().fullName).to.equal('Postman Updated Customer'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{createdCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{createdCustomerId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Updated Customer\",\n  \"email\": \"{{testEmail}}\",\n  \"phone\": \"+77000000002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Rentals",
+      "description": "Creates two temporary non-overlapping rentals on the test car.",
+      "item": [
+        {
+          "name": "Get All Rentals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); b.forEach(b => { pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','carId','customerId','startDate','endDate','createdAt'); pm.expect(b.id).to.be.a('string'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Create Rental for Car",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('createdRentalId');",
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','carId','customerId','startDate','endDate','createdAt'); pm.expect(b.id).to.be.a('string'); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('createdRentalId', pm.response.json().id); }",
+                  "pm.test('Location header identifies new resource', function () { const id = pm.response.json().id; pm.expect(pm.response.headers.get('Location')).to.be.a('string').and.satisfy(v => v.endsWith('/api/rentals/' + id)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}",
+                "rentals"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{createdCustomerId}}\",\n  \"startDate\": \"2035-06-01\",\n  \"endDate\": \"2035-06-04\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Rental by ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdRentalId')) { console.warn('Missing createdRentalId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','carId','customerId','startDate','endDate','createdAt'); pm.expect(b.id).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/{{createdRentalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "{{createdRentalId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Get Rentals by Car",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdRentalId')) { console.warn('Missing createdRentalId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); b.forEach(b => { pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','carId','customerId','startDate','endDate','createdAt'); pm.expect(b.id).to.be.a('string'); }); });",
+                  "pm.test('Contains created rental', () => pm.expect(pm.response.json().map(x=>x.id)).to.include(pm.collectionVariables.get('createdRentalId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}",
+                "rentals"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Get Rentals by Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdRentalId')) { console.warn('Missing createdRentalId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); b.forEach(b => { pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','carId','customerId','startDate','endDate','createdAt'); pm.expect(b.id).to.be.a('string'); }); });",
+                  "pm.test('Contains created rental', () => pm.expect(pm.response.json().map(x=>x.id)).to.include(pm.collectionVariables.get('createdRentalId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{createdCustomerId}}/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{createdCustomerId}}",
+                "rentals"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Create Rental (direct API)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('secondRentalId');",
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','carId','customerId','startDate','endDate','createdAt'); pm.expect(b.id).to.be.a('string'); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('secondRentalId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carId\": \"{{createdCarId}}\",\n  \"customerId\": \"{{createdCustomerId}}\",\n  \"startDate\": \"2035-06-04\",\n  \"endDate\": \"2035-06-06\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "description": "",
+      "item": [
+        {
+          "name": "Rental Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); b.forEach(b => { pm.expect(b).to.include.all.keys('carId','make','model','totalRentals','totalDays','estimatedRevenue'); ['totalRentals','totalDays','estimatedRevenue'].forEach(k=>pm.expect(b[k]).to.be.a('number')); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "rentals"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "External API",
+      "description": "Requires internet access and the configured NHTSA upstream.",
+      "item": [
+        {
+          "name": "Get External Models",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.include.all.keys('make','modelCount','models'); pm.expect(b.make).to.be.a('string'); pm.expect(b.modelCount).to.be.a('number'); pm.expect(b.models).to.be.an('array'); b.models.forEach(m=>pm.expect(m).to.be.a('string')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/external/models?q=Toyota",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "external",
+                "models"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Toyota"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Car Details with External Enrichment",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b).to.include.all.keys('id','make','model','year','plate','dailyRate','transmission','seats','available','createdAt','updatedAt'); pm.expect(b.id).to.be.a('string'); pm.expect(b.dailyRate).to.be.a('number'); pm.expect(b.available).to.be.a('boolean'); pm.expect(b.rentals).to.be.an('array'); pm.expect(b.source).to.eql('NHTSA'); pm.expect(b.enrichment).to.be.an('object'); { const b2=b.enrichment; pm.expect(b2).to.include.all.keys('make','modelCount','models'); pm.expect(b2.models).to.be.an('array'); } });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}?include=external",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}"
+              ],
+              "query": [
+                {
+                  "key": "include",
+                  "value": "external"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Negative Tests",
+      "description": "",
+      "item": [
+        {
+          "name": "400 - Invalid Car Data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"make\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2022,\n  \"plate\": \"INVALID\",\n  \"dailyRate\": -1,\n  \"transmission\": \"automatic\",\n  \"seats\": 15,\n  \"available\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 - Invalid Car ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/not-a-uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "not-a-uuid"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "404 - Car Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/00000000-0000-4000-8000-000000000099",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "00000000-0000-4000-8000-000000000099"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "409 - Duplicate Plate",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('testPlate')) { console.warn('Missing testPlate: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"make\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2022,\n  \"plate\": \"{{testPlate}}\",\n  \"dailyRate\": 25000,\n  \"transmission\": \"automatic\",\n  \"seats\": 5,\n  \"available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "409 - Delete Referenced Car",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdRentalId')) { console.warn('Missing createdRentalId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "409 - Overlapping Rental",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdRentalId')) { console.warn('Missing createdRentalId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}",
+                "rentals"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{createdCustomerId}}\",\n  \"startDate\": \"2035-06-02\",\n  \"endDate\": \"2035-06-05\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 - Invalid Pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars?page=0&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "400 - Invalid Rental Dates",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carId\": \"{{createdCarId}}\",\n  \"customerId\": \"{{createdCustomerId}}\",\n  \"startDate\": \"2035-06-04\",\n  \"endDate\": \"2035-06-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 - Missing External Query",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/external/models?q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "external",
+                "models"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "404 - Unknown External Make",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/external/models?q=UnknownCarXYZ123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "external",
+                "models"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "UnknownCarXYZ123"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "description": "Only deletes IDs captured from successful Create requests in this collection. Never deletes seed records.",
+      "item": [
+        {
+          "name": "Delete First Test Rental",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdRentalId')) { console.warn('Missing createdRentalId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });",
+                  "pm.test('Empty response body', function () { pm.expect(pm.response.text()).to.equal(''); });",
+                  "if (pm.response.code===204) pm.collectionVariables.unset('createdRentalId');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/{{createdRentalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "{{createdRentalId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Second Test Rental",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('secondRentalId')) { console.warn('Missing secondRentalId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });",
+                  "pm.test('Empty response body', function () { pm.expect(pm.response.text()).to.equal(''); });",
+                  "if (pm.response.code===204) pm.collectionVariables.unset('secondRentalId');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/{{secondRentalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "{{secondRentalId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Test Car",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCarId')) { console.warn('Missing createdCarId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });",
+                  "pm.test('Empty response body', function () { pm.expect(pm.response.text()).to.equal(''); });",
+                  "if (pm.response.code===204) pm.collectionVariables.unset('createdCarId');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cars/{{createdCarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cars",
+                "{{createdCarId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Test Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('createdCustomerId')) { console.warn('Missing createdCustomerId: run the preceding Create request first.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });",
+                  "pm.test('Empty response body', function () { pm.expect(pm.response.text()).to.equal(''); });",
+                  "if (pm.response.code===204) pm.collectionVariables.unset('createdCustomerId');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{createdCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{createdCustomerId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Calculator and History",
+      "description": "Optional inherited A1/A2 endpoints. Clear History is opt-in only.",
+      "item": [
+        {
+          "name": "Calculate Rental Cost",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.include.all.keys('input','result','calculatedAt'); pm.expect(b.result.total).to.equal(49000); pm.expect(b.result.deposit).to.equal(14700); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/calculate?dailyRate=10000&startDate=2026-12-11&endDate=2026-12-14&insurance=full&driverAge=21",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calculate"
+              ],
+              "query": [
+                {
+                  "key": "dailyRate",
+                  "value": "10000"
+                },
+                {
+                  "key": "startDate",
+                  "value": "2026-12-11"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-14"
+                },
+                {
+                  "key": "insurance",
+                  "value": "full"
+                },
+                {
+                  "key": "driverAge",
+                  "value": "21"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Get Calculation History",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); b.forEach(b => { pm.expect(b).to.include.all.keys('id','input','result','createdAt'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/history?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Clear History (MANUAL OPT-IN)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('allowClearHistory') !== 'true') { console.warn('Skipped: this would clear all history. Set allowClearHistory=true only to intentionally test deletion.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });",
+                  "pm.test('Empty response body', function () { pm.expect(pm.response.text()).to.equal(''); });",
+                  "pm.environment.set('allowClearHistory','false');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "history"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Upstream Failure",
+      "description": "Start a separate server on port 3002 with a deliberately invalid NHTSA_BASE_URL before running this request.",
+      "item": [
+        {
+          "name": "502 - Upstream Unavailable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 502', function () { pm.response.to.have.status(502); });",
+                  "pm.test('Response shape', function () { const b = pm.response.json(); pm.expect(b).to.be.an('object'); pm.expect(b.error).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{failureBaseUrl}}/api/external/models?q=Toyota",
+              "host": [
+                "{{failureBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "external",
+                "models"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Toyota"
+                }
+              ]
+            },
+            "description": "Requires a second local backend on port 3002 with NHTSA_BASE_URL=http://127.0.0.1:1. Changing a Postman variable alone cannot change the backend upstream."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "createdCarId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdCustomerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdRentalId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondRentalId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testPlate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testEmail",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
