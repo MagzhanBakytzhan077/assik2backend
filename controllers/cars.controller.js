@@ -1,36 +1,66 @@
 const service = require('../services/cars.service');
+const nhtsa = require('../services/nhtsa.client');
 
 // Check if request is from JSON API
 function isApi(req) {
     return req.baseUrl.startsWith('/api/');
 }
 
-// Show all cars with filters
+// Show all cars with filters and pagination
 async function listCars(req, res) {
     const filters = {
         search: req.query.q || req.query.search || '',
         transmission: req.query.transmission || '',
         available: req.query.available || '',
         sort: req.query.sort || '',
-        order: req.query.order ?? 'asc'
+        order: req.query.order ?? 'asc',
+        page: req.query.page ?? 1,
+        limit: req.query.limit ?? 5
     };
 
-    const cars = await service.getAllCars(filters);
+    const result = await service.getAllCars(filters);
 
+    // JSON API response
     if (isApi(req)) {
-        return res.json(cars);
+        return res.json({
+            data: result.cars,
+            meta: {
+                page: result.page,
+                limit: result.limit,
+                total: result.total
+            }
+        });
     }
 
+    // HTML response
     res.render('cars', {
-        cars,
+        cars: result.cars,
         filters,
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages,
         msg: req.query.msg || ''
     });
 }
 
 // Show car details
-function showCar(req, res) {
+async function showCar(req, res) {
     if (isApi(req)) {
+
+        // Add external information if requested
+        if (req.query.include === 'external') {
+            const externalData = await nhtsa.getModels(
+                req.car.make
+            );
+
+            return res.json({
+                ...req.car,
+                source: 'NHTSA',
+                enrichment: externalData
+            });
+        }
+
         return res.json(req.car);
     }
 
@@ -54,7 +84,10 @@ async function createCar(req, res) {
     const car = await service.createCar(req.body);
 
     if (isApi(req)) {
-        return res.status(201).json(car);
+        return res
+            .location(`/api/cars/${car.id}`)
+            .status(201)
+            .json(car);
     }
 
     res.redirect(303, `/cars/${car.id}?msg=created`);

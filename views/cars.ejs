@@ -92,6 +92,15 @@
 
             </select>
 
+            <label for="limit">Cars per page</label>
+            <input type="number"
+                   id="limit"
+                   name="limit"
+                   min="1"
+                   max="100"
+                   value="<%= limit %>"
+                   required>
+
             <button type="submit">Apply Filters</button>
 
             <p>
@@ -100,10 +109,11 @@
 
         </form>
 
-        <p>Total cars: <%= cars.length %></p>
+        <p>Total cars: <%= total %></p>
+        <p>Showing <%= cars.length %> cars</p>
 
         <% if (cars.length === 0) { %>
-            <p>No cars found.</p>
+            <p>No cars found on this page.</p>
         <% } else { %>
 
             <table>
@@ -157,6 +167,50 @@
                 </tbody>
             </table>
 
+        <% } %>
+
+        <%
+            function pageLink(number) {
+                const params = new URLSearchParams({
+                    q: filters.search,
+                    transmission: filters.transmission,
+                    available: filters.available,
+                    sort: filters.sort,
+                    order: filters.order,
+                    limit: String(limit),
+                    page: String(number)
+                });
+
+                return '/cars?' + params.toString();
+            }
+        %>
+
+        <% if (totalPages > 0) { %>
+            <div style="text-align: center; margin: 25px 0;">
+
+                <p>
+                    Page <%= page %> of <%= totalPages %>
+                </p>
+
+                <% if (page > 1) { %>
+                    <a href="<%= pageLink(1) %>">First</a>
+                    &nbsp;
+                    <a href="<%= pageLink(page - 1) %>">
+                        Previous
+                    </a>
+                <% } %>
+
+                &nbsp;
+
+                <% if (page < totalPages) { %>
+                    <a href="<%= pageLink(page + 1) %>">
+                        Next
+                    </a>
+                    &nbsp;
+                    <a href="<%= pageLink(totalPages) %>">Last</a>
+                <% } %>
+
+            </div>
         <% } %>
 
         <p>

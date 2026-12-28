@@ -1,4 +1,4 @@
-# Variant 11 — Car Rental (A2)
+# Variant 11 — Car Rental (A3)
 
 ## Student Information
 
@@ -6,50 +6,70 @@
 - Student ID: 1
 - Group: SE-2521
 - Course: Web Technologies 2 (Back End)
-- Variant: 11
-- Assignment: 2 — Web Application Architecture with Express
+- Variant: 11 — Car Rental
+- Assignment 3: API and Database Integration with PostgreSQL
 
 ## Project Description
 
-This project is a car rental web application built with
-Node.js, Express and EJS.
+This project is a car rental web application built with Node.js, Express, EJS and PostgreSQL.
 
-In Assignment 2, I added car management, CRUD operations,
-search, filtering, sorting and middleware.
+In Assignment 3, car management was moved from JSON files to a relational database. Customers and rentals were added as related entities. The application provides CRUD operations, search, filtering, sorting, pagination, a rental transaction, a report and an external vehicle API.
 
-The rental calculator and calculation history from
-Assignment 1 are also available.
-
-Car data is stored in a JSON file.
+The HTML pages, rental calculator and calculation history from the previous assignments are also available. Calculation history still uses JSON file storage; cars, customers and rentals use PostgreSQL.
 
 ## Technologies
 
-- Node.js
-- Express 5
-- EJS
+- Node.js (recommended: version 24 LTS)
+- Express 5 and EJS
+- PostgreSQL and node-postgres (`pg`)
+- dotenv
 - HTML and CSS
-- JSON file storage
-- Node.js built-in testing tools
 - Postman
 - Git and GitHub
 
-## Features
+## Installation and Setup
 
-- View all cars
-- Add a new car
-- View car details
-- Edit car information
-- Delete a car with confirmation
-- Search cars by make, model and license plate
-- Filter by transmission and availability
-- Sort by daily rate and year
-- Input validation
-- Unique license plate validation
-- REST API
-- Rental cost calculator
-- Calculation history
-- Responsive interface
-- Centralized error handling
+1. Install Node.js and PostgreSQL. Make sure the PostgreSQL service is running.
+2. Create an empty PostgreSQL database (for example, `car_rental`) in pgAdmin or psql.
+3. Open the project folder in the terminal and install the dependencies:
+
+   ```bash
+   npm install
+   ```
+
+4. Copy `.env.example` to `.env` and enter your local database credentials. Example configuration:
+
+   ```dotenv
+   PORT=3001
+   DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/car_rental
+   NHTSA_BASE_URL=https://vpic.nhtsa.dot.gov/api/vehicles
+   ```
+
+   Replace the example password and database name with your actual local values. If the password includes special URL characters, URL-encode it. Do not commit the real `.env` file to GitHub.
+
+5. Create the database tables and seed the initial data:
+
+   ```bash
+   npm run db:setup
+   ```
+
+6. Start the application:
+
+   ```bash
+   npm start
+   ```
+
+7. Open [http://localhost:3001](http://localhost:3001) in the browser.
+
+If Windows PowerShell blocks `npm.ps1`, use `npm.cmd install`, `npm.cmd run db:setup` and `npm.cmd start` instead.
+
+Other available commands:
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the server with file watching |
+| `npm test` | Run Node.js built-in tests |
+| `npm run db:setup` | Run the SQL schema and seed scripts |
 
 ## Project Structure
 
@@ -57,11 +77,17 @@ Car data is stored in a JSON file.
 car-rental/
 ├── controllers/
 ├── data/
-│   ├── cars.json
-│   └── history.json
+├── db/
+│   ├── pool.js
+│   ├── schema.sql
+│   ├── seed.sql
+│   └── setup.js
 ├── lib/
 ├── middleware/
 ├── models/
+├── postman/
+│   ├── Car-Rental-A3.postman_collection.json
+│   └── Car-Rental-Local.postman_environment.json
 ├── public/
 ├── routes/
 ├── screenshots/
@@ -69,298 +95,358 @@ car-rental/
 ├── tests/
 ├── views/
 │   └── partials/
+├── .env.example
 ├── app.js
 ├── server.js
 ├── student.json
 ├── package.json
+├── AI_USAGE.md
 └── README.md
 ```
 
-## Application Architecture
+The application uses a layered architecture:
 
-The application uses a layered architecture.
-
-- Routes define application endpoints.
-- Controllers handle requests and responses.
-- Services contain business logic.
-- Repositories read and write JSON data.
+- Routes define the endpoints.
+- Controllers handle HTTP requests and responses.
+- Services contain business rules and transactions.
+- Repositories execute SQL queries using the shared database connection pool.
 - Middleware handles validation, logging and errors.
-- Views display HTML pages using EJS.
+- EJS views render HTML pages.
 
-The app.js file configures the Express application.
-The server.js file starts the server.
+I changed the car repository to work with PostgreSQL. I also updated the service and controller to handle database pagination and the new API response structure.
 
-## Car Data
+I chose `pg` instead of an ORM because I wanted to write SQL directly and understand parameterized queries, JOINs and transactions.
 
-The application contains 8 initial car records.
+## Database Design (ER Diagram)
 
-Each car has the following fields:
+```mermaid
+erDiagram
+    CARS ||--o{ RENTALS : has
+    CUSTOMERS ||--o{ RENTALS : makes
 
-- id
-- make
-- model
-- year
-- plate
-- dailyRate
-- transmission
-- seats
-- available
-- createdAt
-- updatedAt
+    CARS {
+        uuid id PK
+        varchar make
+        varchar model
+        integer year
+        varchar plate UK
+        numeric daily_rate
+        varchar transmission
+        integer seats
+        boolean available
+        timestamptz created_at
+        timestamptz updated_at
+    }
 
-Car IDs are generated using UUID.
+    CUSTOMERS {
+        uuid id PK
+        varchar full_name
+        varchar email UK
+        varchar phone
+        timestamptz created_at
+    }
 
-Data is stored in data/cars.json using fs/promises.
+    RENTALS {
+        uuid id PK
+        uuid car_id FK
+        uuid customer_id FK
+        date start_date
+        date end_date
+        timestamptz created_at
+    }
+```
+
+There are three main tables:
+
+- **cars** — vehicle information and daily rental price.
+- **customers** — customer name, unique email and phone number.
+- **rentals** — the connection between a car and a customer, with rental dates.
+
+A car can have many rentals and a customer can have many rentals. Each rental belongs to one car and one customer. This creates a many-to-many relationship between cars and customers through the rentals table.
+
+### Keys and Constraints
+
+Each table has a UUID primary key. The rentals table has foreign keys to cars and customers.
+
+| Constraint | Purpose |
+|---|---|
+| UNIQUE on cars.plate | Prevent duplicate license plates |
+| UNIQUE on customers.email | Prevent duplicate customer emails |
+| CHECK on cars.year | Accept years from 2000 to the current year |
+| CHECK on cars.plate | Validate the license plate format |
+| CHECK on cars.daily_rate | Require a positive daily price |
+| CHECK on cars.transmission | Allow automatic or manual |
+| CHECK on cars.seats | Require 2–9 seats |
+| CHECK on rentals dates | Require end_date > start_date |
+| NOT NULL | Require important fields |
+
+Both rental foreign keys use `ON DELETE RESTRICT`. A car or customer cannot be deleted while related rentals exist. I chose RESTRICT because rental records should not be removed accidentally when deleting a car or customer. The API returns HTTP 409 for a conflicting deletion.
+
+Indexes are defined for car make/model and for both foreign keys in the rentals table.
+
+The seed script supplies sample cars, customers and rentals so that the application can be tested after database setup.
 
 ## HTML Routes
 
 | Method | Path | Description |
 |---|---|---|
 | GET | / | Home page |
-| GET | /cars | List of cars |
-| GET | /cars/new | Add car form |
+| GET | /cars | List, search and filter cars |
+| GET | /cars/new | Add a car form |
 | POST | /cars | Create a car |
 | GET | /cars/:id | Car details |
-| GET | /cars/:id/edit | Edit car form |
+| GET | /cars/:id/edit | Edit a car form |
 | POST | /cars/:id | Update a car |
 | POST | /cars/:id/delete | Delete a car |
-| GET | /calculator | Rental calculator |
+| GET | /calculator | Rental calculator form |
 | POST | /calculator | Calculate rental cost |
 | GET | /history | Last 10 calculations |
 | GET | /about | Student information |
 
 ## REST API Endpoints
 
-| Method | Path | Description |
-|---|---|---|
-| GET | /api/cars | Get all cars |
-| GET | /api/cars/:id | Get one car |
-| POST | /api/cars | Create a car |
-| PUT | /api/cars/:id | Update a car |
-| DELETE | /api/cars/:id | Delete a car |
-| GET | /api/calculate | Calculate rental cost |
-| GET | /api/history | Get calculation history |
-| DELETE | /api/history | Clear calculation history |
+| Method | Endpoint | Success | Description |
+|---|---|---:|---|
+| GET | /api/cars | 200 | Get cars with filters and pagination |
+| GET | /api/cars/:id | 200 | Get one car with its rentals |
+| POST | /api/cars | 201 | Create a car |
+| PUT | /api/cars/:id | 200 | Update all editable car fields |
+| DELETE | /api/cars/:id | 204 | Delete a car |
+| GET | /api/cars/:id/rentals | 200 | Get rentals for a car |
+| POST | /api/cars/:id/rentals | 201 | Create a rental for a car |
+| GET | /api/customers | 200 | Get all customers |
+| GET | /api/customers/:id | 200 | Get a customer |
+| POST | /api/customers | 201 | Create a customer |
+| PUT | /api/customers/:id | 200 | Update a customer |
+| DELETE | /api/customers/:id | 204 | Delete a customer |
+| GET | /api/customers/:id/rentals | 200 | Get rentals for a customer |
+| GET | /api/rentals | 200 | Get all rentals |
+| GET | /api/rentals/:id | 200 | Get one rental |
+| POST | /api/rentals | 201 | Create a rental |
+| DELETE | /api/rentals/:id | 204 | Delete a rental |
+| GET | /api/reports/rentals | 200 | Rental statistics by car |
+| GET | /api/external/models?q=Toyota | 200 | Find models from NHTSA |
+| GET | /api/cars/:id?include=external | 200 | Car details with external enrichment |
+| GET | /api/calculate | 200 | Calculate rental cost |
+| GET | /api/history?limit=20 | 200 | Get calculation history |
+| DELETE | /api/history | 204 | Clear calculation history |
 
-## Search, Filtering and Sorting
+### Request Examples
 
-The following query parameters are supported:
-
-| Parameter | Description |
-|---|---|
-| q | Search by make, model or plate |
-| transmission | automatic or manual |
-| available | true or false |
-| sort | dailyRate or year |
-| order | asc or desc |
-
-Examples:
-
-```text
-/cars?q=Toyota
-
-/cars?transmission=manual
-
-/cars?available=true
-
-/cars?sort=dailyRate&order=asc
-
-/api/cars?sort=year&order=desc
-```
-
-Search is case-insensitive.
-
-Invalid sorting and filtering parameters return
-HTTP 400 Bad Request.
-
-## Business Rule
-
-Every car must have a unique license plate.
-
-Before creating or updating a car, the service checks
-if another car has the same license plate.
-
-License plates are converted to uppercase.
-
-If the plate already exists, the service throws
-a DUPLICATE_PLATE error.
-
-The error middleware returns HTTP 409 Conflict.
-
-Example response:
+Create a car (`POST /api/cars`):
 
 ```json
 {
-    "error": "Conflict",
-    "message": "License plate already exists"
+  "make": "Toyota",
+  "model": "Corolla",
+  "year": 2022,
+  "plate": "987TST99",
+  "dailyRate": 25000,
+  "transmission": "automatic",
+  "seats": 5,
+  "available": true
 }
 ```
 
-## Middleware
+Use a unique license plate when sending this request. The car creation response has status 201 and a Location header.
 
-The project uses the following middleware:
+Create a rental (`POST /api/cars/:id/rentals`):
 
-- logger.js — logs HTTP method, URL, status and duration.
-- validate.js — reusable input validation middleware.
-- validate-car.js — car validation schema.
-- load-car.js — loads a car by ID.
-- not-found.js — handles unknown routes.
-- error-handler.js — handles HTML and JSON errors.
+```json
+{
+  "customerId": "<existing-customer-uuid>",
+  "startDate": "2035-06-01",
+  "endDate": "2035-06-04"
+}
+```
 
-## HTTP Status Codes
+Replace the car UUID in the URL and customer UUID in the body with existing records.
 
-| Status | Description |
+## Search, Filtering, Sorting and Pagination
+
+The car list accepts the following query parameters:
+
+| Parameter | Example | Purpose |
+|---|---|---|
+| q | Toyota | Search by make, model or plate |
+| transmission | automatic | Filter by transmission |
+| available | true | Filter by availability |
+| sort | dailyRate | Sort by dailyRate or year |
+| order | asc | Ascending or descending |
+| page | 1 | Page number |
+| limit | 5 | Number of records per page |
+
+Example:
+
+```text
+/api/cars?q=Toyota&transmission=automatic&available=true&sort=dailyRate&order=asc&page=1&limit=5
+```
+
+The response uses the following structure (illustrative empty page):
+
+```json
+{
+  "data": [],
+  "meta": {
+    "page": 1,
+    "limit": 5,
+    "total": 0
+  }
+}
+```
+
+Search and filter values are passed as SQL parameters. Sorting uses a whitelist of allowed column names. This prevents user input from becoming part of an SQL identifier.
+
+## Rental Transaction
+
+Creating a rental uses a database transaction in the rental service.
+
+1. BEGIN starts the transaction.
+2. SELECT ... FOR UPDATE locks the selected car.
+3. The service checks car availability and the customer ID.
+4. It checks whether another rental overlaps the requested dates.
+5. INSERT creates the rental.
+6. UPDATE changes the car's updated_at timestamp.
+7. COMMIT saves both database changes.
+8. If an operation fails, ROLLBACK cancels the transaction.
+
+The database client is released in a finally block.
+
+The overlap condition is:
+
+```sql
+WHERE car_id = $1
+  AND start_date < $3::date
+  AND end_date > $2::date
+```
+
+Here $2 is the new start date and $3 is the new end date.
+
+The return date is not included in the rental period, so one rental may start on the day the previous rental ends. Overlapping dates return HTTP 409 Conflict. Locking the car helps prevent two simultaneous requests from booking the same car for overlapping dates.
+
+## Rental Report
+
+The endpoint `GET /api/reports/rentals` returns rental statistics grouped by car. The report combines the cars and rentals tables using JOIN, GROUP BY and aggregate functions.
+
+The following SQL illustrates the report calculation:
+
+```sql
+SELECT
+    c.id AS "carId",
+    c.make,
+    c.model,
+    COUNT(r.id)::int AS "totalRentals",
+    COALESCE(SUM(r.end_date - r.start_date), 0)::int AS "totalDays",
+    COALESCE(
+        SUM((r.end_date - r.start_date) * c.daily_rate), 0
+    )::float8 AS "estimatedRevenue"
+FROM cars c
+LEFT JOIN rentals r ON r.car_id = c.id
+GROUP BY c.id, c.make, c.model
+ORDER BY c.make, c.model, c.id;
+```
+
+COUNT returns the number of rentals. SUM calculates the total rental days and estimated revenue. LEFT JOIN allows cars without rentals to be included. Revenue is an estimate based on the current daily rate and rental length; it is not the full calculator price with insurance or other fees.
+
+## External API Integration
+
+The project uses the NHTSA Vehicle Product Information Catalog (vPIC) API to look up vehicle models by make.
+
+- External API base URL: `https://vpic.nhtsa.dot.gov/api/vehicles`
+- Application endpoint: `GET /api/external/models?q=Toyota`
+- Car enrichment: `GET /api/cars/:id?include=external`
+
+The external API is called on the server, not directly from the browser.
+
+The response contains only the required fields:
+
+| Field | Description |
 |---|---|
-| 200 OK | Successful request |
-| 201 Created | Car successfully created through API |
-| 204 No Content | Successful API deletion |
-| 303 See Other | Redirect after HTML form submission |
-| 400 Bad Request | Invalid input |
-| 404 Not Found | Car or page not found |
-| 409 Conflict | Duplicate license plate |
-| 500 Internal Server Error | Unexpected server error |
+| make | Vehicle make |
+| modelCount | Number of models calculated from the result |
+| models | Array of model names |
+
+The car details endpoint can also include the external source and enrichment object. The external client uses a five-second timeout and an in-memory cache for successful lookups.
+
+A wrong upstream URL returns HTTP 502. A timeout is handled as HTTP 504. Invalid or empty user input returns 400, and an unknown vehicle make returns 404.
+
+## Validation and Error Handling
+
+User input is validated before database operations. The PostgreSQL constraints provide another level of data validation.
+
+| PostgreSQL code | Meaning | HTTP status |
+|---|---|---:|
+| 23505 | Unique constraint violation | 409 |
+| 23503 | Foreign key violation | 409 |
+| 23514 | CHECK constraint violation | 400 |
+| 22P02 | Invalid data syntax, such as invalid UUID | 400 |
+
+The application uses centralized error handling. It returns understandable error messages instead of raw database errors.
+
+Other HTTP statuses used by the application include 200, 201, 204, 303, 404, 500, 502 and 504.
 
 ## Rental Calculator
 
-The calculator from Assignment 1 is preserved.
+The calculator from Assignment 1 is preserved:
 
-Calculation rules:
-
-- The return date is not included.
-- Weekend surcharge is 10%.
+- The return date is excluded.
+- The weekend surcharge is 10%.
 - Full insurance adds 25% after the weekend surcharge.
-- Drivers under 23 pay 3000 KZT per day.
-- The deposit is 30% of the total rental cost.
-- The deposit is separate from the total cost.
-- Driver age must be between 18 and 100.
-- Daily rate must be between 0.01 and 100000000 KZT.
+- Drivers under 23 pay an additional 3000 KZT per day.
+- The deposit is 30% of the rental total and is separate from it.
 
-### Calculation Example
+Example:
 
-- Daily rate: 10000 KZT
-- Start date: 2026-12-11
-- End date: 2026-12-14
-- Driver age: 21
-- Insurance: Full
+```text
+/api/calculate?dailyRate=10000&startDate=2026-12-11&endDate=2026-12-14&insurance=full&driverAge=21
+```
 
-| Description | Value |
-|---|---:|
-| Rental days | 3 |
-| Weekend days | 2 |
-| Subtotal | 30000 KZT |
-| Weekend fee | 2000 KZT |
-| Insurance | 8000 KZT |
-| Young driver fee | 9000 KZT |
-| Deposit | 14700 KZT |
-| Total | 49000 KZT |
+The rental total is 49000 KZT and the deposit is 14700 KZT.
 
-## Security and Validation
+## Testing with Postman
 
-User input is validated on the server.
+Import both files from the `postman/` directory into Postman and select the Car Rental Local A3 environment.
 
-HTML forms also use input validation attributes.
+The collection has 36 requests. It checks HTTP status codes, response structure, filters, CRUD, related records, reports, external data and negative cases. Created test-record IDs are stored in collection variables and reused by later requests.
 
-EJS escaped output is used to display user data.
-This helps prevent XSS attacks.
+The Cleanup folder deletes the records created by the collection. The history-clearing request is opt-in because it would delete calculation history.
 
-The application was tested with a script tag entered
-as a car name. The script was displayed as text
-and was not executed.
+### Test Results
 
-## Testing
+| Test run | Requests run | Passed assertions | Failed |
+|---|---:|---:|---:|
+| Main collection run | 34 | 76 | 0 |
+| External API failure test | 1 | 2 | 0 |
+| Total | 35 | 78 | 0 |
 
-The original Assignment 1 automated tests were run
-after completing Assignment 2.
+The main run completed in 5.779 seconds with an average response time of 71 ms. The external API failure test returned 502 and passed both assertions.
 
-- Total tests: 8
-- Passed: 8
-- Failed: 0
+The full history deletion request was intentionally excluded from the run to preserve existing calculation history. The 78 checks are Postman test assertions, not 78 separate HTTP requests.
 
-The application was also tested manually using
-Google Chrome and Postman.
+### How to Reproduce the 502 Test
 
-Manual testing included:
+Keep the main server running on port 3001. In a separate Windows PowerShell terminal, run:
 
-- Creating, reading, updating and deleting cars
-- Search, filtering and sorting
-- Invalid form input
-- Duplicate license plates
-- HTML and JSON 404 errors
-- Rental calculator
-- Calculation history
-- Responsive interface
-- XSS protection
+```powershell
+$env:PORT = "3002"
+$env:NHTSA_BASE_URL = "http://127.0.0.1:1"
+npm.cmd start
+```
 
-HTTP status 500 was not tested manually.
+In Postman, send the request **Upstream Failure → 502 - Upstream Unavailable**, which uses `failureBaseUrl` (port 3002).
 
-## Screenshots
+The expected response is HTTP 502 Bad Gateway. This test does not change the real .env file. Stop the second server with Ctrl+C and close its terminal after the test.
 
-### Home Page
+### Screenshots
 
-![Home Page](screenshots/home-a2.png)
+#### Postman Collection Runner
 
-### Search, Filtering and Sorting
+![Postman Collection Runner](screenshots/postman_collection_runner.png)
 
-![Car Filters](screenshots/cars-filters.png)
+#### External API Failure — 502 Bad Gateway
 
-### Car Details
-
-![Car Details](screenshots/car-created.png)
-
-### Updated Car
-
-![Updated Car](screenshots/car-updated.png)
-
-### Form Validation
-
-![Form Validation](screenshots/html-validation-400.png)
-
-### REST API
-
-![REST API](screenshots/api-cars-final.png)
-
-### 400 Bad Request
-
-![Bad Request](screenshots/api-validation-400.png)
-
-### 404 Not Found
-
-![Not Found](screenshots/api-car-not-found.png)
-
-### 409 Conflict
-
-![Duplicate Plate](screenshots/api-duplicate-409.png)
-
-### Rental Calculator
-
-![Calculator](screenshots/calculator-result.png)
-
-### Rental History
-
-![History](screenshots/history-a2.png)
-
-### XSS Protection
-
-![XSS Protection](screenshots/xss-protection.png)
-
-### Responsive Interface
-
-![Responsive Interface](screenshots/responsive-mobile.png)
-
-### Automated Tests
-
-![Tests](screenshots/npm-test-a2.png)
+![External API Failure](screenshots/api_502.png)
 
 ## Conclusion
 
-In this assignment, I learned how to build a web
-application using Express and EJS.
-
-I learned how to separate routes, controllers,
-services, repositories and middleware.
-
-I also implemented CRUD operations, JSON file storage,
-input validation, search, filtering and sorting.
-
-This assignment helped me understand backend
-application architecture and REST API development.
+In this assignment, I learned how to connect a Node.js application to PostgreSQL and work with related tables. I also practiced parameterized queries, SQL transactions, reports, external API calls and automated API testing with Postman.

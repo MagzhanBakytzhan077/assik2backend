@@ -1,19 +1,39 @@
 const repository = require('../models/cars.repository');
-const { randomUUID } = require('node:crypto');
 
-// Get all cars with search, filters and sorting
+// Get all cars with filters and pagination
 async function getAllCars(filters = {}) {
-    let cars = await repository.findAll();
-
-    const search = String(filters.q || filters.search || '')
-        .trim().toLowerCase();
+    const search = String(
+        filters.q || filters.search || ''
+    ).trim().toLowerCase();
 
     const transmission = filters.transmission || '';
     const available = filters.available || '';
     const sort = filters.sort || '';
     const order = filters.order ?? 'asc';
 
-    // Validate sorting parameters
+    const page = Number(filters.page ?? 1);
+    const limit = Number(filters.limit ?? 5);
+
+    // Validate pagination
+    if (!Number.isSafeInteger(page) || page < 1) {
+        const error = new Error('Invalid page number');
+        error.code = 'BAD_REQUEST';
+        throw error;
+    }
+
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        const error = new Error('Limit must be between 1 and 50');
+        error.code = 'BAD_REQUEST';
+        throw error;
+    }
+
+    if (!Number.isSafeInteger((page - 1) * limit)) {
+        const error = new Error('Page number is too large');
+        error.code = 'BAD_REQUEST';
+        throw error;
+    }
+
+    // Validate sorting
     if (sort && !['dailyRate', 'year'].includes(sort)) {
         const error = new Error('Invalid sort field');
         error.code = 'BAD_REQUEST';
@@ -41,42 +61,15 @@ async function getAllCars(filters = {}) {
         throw error;
     }
 
-    // Search
-    if (search) {
-        cars = cars.filter(car =>
-            `${car.make} ${car.model} ${car.plate}`
-                .toLowerCase().includes(search)
-        );
-    }
-
-    // Filter by transmission
-    if (transmission) {
-        cars = cars.filter(car =>
-            car.transmission === transmission
-        );
-    }
-
-    // Filter by availability
-    if (available === 'true') {
-        cars = cars.filter(car => car.available === true);
-    }
-
-    if (available === 'false') {
-        cars = cars.filter(car => car.available === false);
-    }
-
-    // Sorting
-    if (sort) {
-        cars = [...cars].sort((a, b) => {
-            const difference = a[sort] - b[sort];
-
-            return order === 'asc'
-                ? difference
-                : -difference;
-        });
-    }
-
-    return cars;
+    return await repository.findAll({
+        search,
+        transmission,
+        available,
+        sort,
+        order,
+        page,
+        limit
+    });
 }
 
 // Get one car
@@ -86,75 +79,23 @@ async function getCarById(id) {
 
 // Create car
 async function createCar(data) {
-    const cars = await repository.findAll();
-    const plate = data.plate.trim().toUpperCase();
-
-    if (cars.some(car => car.plate === plate)) {
-        const error = new Error('License plate already exists');
-        error.code = 'DUPLICATE_PLATE';
-        throw error;
-    }
-
-    const now = new Date().toISOString();
-
-    const car = {
+    return await repository.create({
         ...data,
-        plate,
-        id: randomUUID(),
-        createdAt: now,
-        updatedAt: now
-    };
-
-    cars.push(car);
-    await repository.saveAll(cars);
-
-    return car;
+        plate: data.plate.trim().toUpperCase()
+    });
 }
 
 // Update car
 async function updateCar(id, data) {
-    const cars = await repository.findAll();
-    const index = cars.findIndex(car => car.id === id);
-
-    if (index === -1) {
-        return null;
-    }
-
-    const plate = data.plate.trim().toUpperCase();
-
-    if (cars.some(car => car.plate === plate && car.id !== id)) {
-        const error = new Error('License plate already exists');
-        error.code = 'DUPLICATE_PLATE';
-        throw error;
-    }
-
-    cars[index] = {
-        ...cars[index],
+    return await repository.update(id, {
         ...data,
-        plate,
-        id,
-        createdAt: cars[index].createdAt,
-        updatedAt: new Date().toISOString()
-    };
-
-    await repository.saveAll(cars);
-
-    return cars[index];
+        plate: data.plate.trim().toUpperCase()
+    });
 }
 
 // Delete car
 async function deleteCar(id) {
-    const cars = await repository.findAll();
-    const index = cars.findIndex(car => car.id === id);
-
-    if (index === -1) {
-        return false;
-    }
-
-    cars.splice(index, 1);
-    await repository.saveAll(cars);
-
-    return true;
+    return await repository.remove(id);
 }
 
 module.exports = {
